@@ -1,0 +1,109 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Hazri Register – ECE Sem V</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f7fb;--card:#fff;--ink:#14243d;--line:#b9cde3;--blue:#1f4fa8;--on:#fff;--g:#18794e;--r:#c0362c;--a:#8a6100;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1a2b;--card:#172439;--ink:#e8eef8;--line:#344a6a;--blue:#8db4ff;--on:#0f1a2b;--g:#5fd39b;--r:#ff8a80;--a:#f0c05a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1a2b;--card:#172439;--ink:#e8eef8;--line:#344a6a;--blue:#8db4ff;--on:#0f1a2b;--g:#5fd39b;--r:#ff8a80;--a:#f0c05a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px}
+h1{margin:0;font:700 28px Georgia,serif}h2{font:700 19px Georgia,serif;margin:28px 0 8px}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.cls{border-bottom:1px solid var(--line);padding:10px 0}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.opts button{padding:8px 2px;font-size:14px}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--on)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left;vertical-align:top}
+.big{font:700 44px Georgia,serif;border-left:4px solid var(--r);padding-left:12px}
+small{display:block;opacity:.8}textarea{width:100%}
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap');
+body{background-image:linear-gradient(color-mix(in srgb,var(--line) 30%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--line) 30%,transparent) 1px,transparent 1px);background-size:24px 24px}
+h1,h2,.big,button{font-family:'Chakra Petch',system-ui,sans-serif}
+.cls,table,.scope{background:var(--card)}.cls{border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:4px;padding:10px;margin:8px 0}
+button{cursor:pointer}button:active{transform:scale(.95)}button:focus-visible{outline:3px solid var(--a)}
+.opts button[data-v=P][aria-pressed=true]{background:var(--g);border-color:var(--g)}.opts button[data-v=A][aria-pressed=true]{background:var(--r);border-color:var(--r)}
+.scope{border:2px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}.big{border:0;padding:0}
+#wave{width:100%;height:56px;display:block}
+.bar{height:6px;background:var(--line);margin-top:4px;position:relative}.bar i{display:block;height:100%}.bar:after{content:'';position:absolute;left:75%;top:-3px;width:2px;height:12px;background:var(--ink)}
+</style>
+<main>
+<h1>Hazri Register</h1>
+<div>ECE Sem V, SCE Saharsa</div><div class="row"><button id="login">Google se login karo</button></div><small id="sync" role="status">Check ho raha hai…</small>
+<div class="row"><label>Lab group <select id="grp"><option value="1">1</option><option value="2" selected>2</option></select></label><label><input type="checkbox" id="noc" checked> NOC ko present gino</label></div>
+<div class="scope"><div class="big" id="total"></div><div id="tip"></div><svg id="wave" viewBox="0 0 300 56" preserveAspectRatio="none" role="img" aria-label="Pichhli 30 classes ka signal"><path fill="none" stroke="var(--g)" stroke-width="2.5"/></svg><small>Attendance signal (pichhli 30 class): upar = present, neeche = absent</small></div>
+<h2>Din ki classes</h2>
+<div class="row"><button id="prev" aria-label="Pichhla din">‹</button><input type="date" id="date" min="2026-11-23"><button id="next" aria-label="Agla din">›</button></div>
+<div class="row"><button id="allP">Sab present</button><button id="allC">Poore din class nahi</button></div>
+<div id="day"></div>
+<h2>Subject-wise</h2>
+<table><thead><tr><th>Subject<th>Present / hui<th>%</tr></thead><tbody id="sum"></tbody></table>
+<h2>Backup</h2>
+<div>Online save na ho to data sirf is phone mein rehta hai. Backup copy karke Notes mein rakh lo.</div>
+<div class="row"><button id="exp">Backup dikhao</button><button id="imp">Backup wapas lao</button></div>
+<textarea id="box" rows="3" aria-label="Backup text"></textarea><div id="msg" role="status"></div>
+</main>
+<script>
+const $=i=>document.getElementById(i),M="MP & MC",L="LCS",D="DSP",P="Python",G="Management";
+// ES shamil nahi
+const TT={1:[M,L,D],2:[L,D,P],3:[G,P,M],4:[D,M,P],5:[M,G,L],6:[G,L,D]};
+const LAB={1:{1:"DSP Lab",4:"MP & MC Lab"},2:{2:"MP & MC Lab",4:"DS Lab"}};
+let S={g:"2",noc:true,d:{}};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem("hazri")))}catch(e){}
+let doc=null,queue=Promise.resolve();
+const say=t=>$("sync").textContent=t;
+const local=()=>{try{localStorage.setItem("hazri",JSON.stringify(S))}catch(e){$("msg").textContent="Phone mein save nahi hua. Backup copy kar lo."}};
+const push=()=>{if(!doc)return;const json=JSON.stringify(S);say("Online save ho raha hai…");queue=queue.then(()=>doc.set({json})).then(()=>say("✓ Online save ho gaya")).catch(()=>say("Online save nahi hua. Data sirf is phone mein hai."))};
+const save=()=>{S.t=Date.now();local();push()};
+async function connect(){
+ const btn=$("login");
+ try{
+  const V="https://www.gstatic.com/firebasejs/12.0.0/firebase-";
+  const [A,U,F]=await Promise.all(["app","auth","firestore"].map(m=>import(V+m+".js")));
+  const app=A.initializeApp({apiKey:"AIzaSyAI1-394j0_6UvoSfVPV5YmMFzRYiBWGwo",authDomain:"haziri-dfc5a.firebaseapp.com",projectId:"haziri-dfc5a",storageBucket:"haziri-dfc5a.firebasestorage.app",messagingSenderId:"1068580105196",appId:"1:1068580105196:web:7b18f3b8622d9e87f7aec9"});
+  const auth=U.getAuth(app),db=F.getFirestore(app);
+  btn.onclick=()=>auth.currentUser?U.signOut(auth):U.signInWithPopup(auth,new U.GoogleAuthProvider()).catch(e=>say("Login nahi hua: "+e.code));
+  U.onAuthStateChanged(auth,async user=>{
+   doc=null;btn.textContent=user?"Logout":"Google se login karo";
+   if(!user){say("Cloud save ke liye login karo.");return}
+   try{
+    const ref=F.doc(db,"users",user.uid),snap=await F.getDocFromServer(ref);
+    if(auth.currentUser?.uid!==user.uid)return;
+    if(S.u&&S.u!==user.uid)S={g:"2",noc:true,d:{}};
+    if(snap.exists()){const R=JSON.parse(snap.data().json),newer=(S.t||0)>(R.t||0),a=newer?R:S,b=newer?S:R,d={...a.d};for(const k in b.d)d[k]={...d[k],...b.d[k]};S={...a,...b,d}}
+    S.u=user.uid;local();$("grp").value=S.g;$("noc").checked=S.noc;draw();
+    doc={set:o=>F.setDoc(ref,o)};push();
+   }catch(e){say("Cloud se data load nahi hua. Page reload karo.")}
+  });
+ }catch(e){say("Firebase load nahi hua. Internet check karo.")}
+}
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const list=date=>{const w=new Date(date+"T12:00").getDay(),l=LAB[S.g][w];return (l?[l]:[]).concat(TT[w]||[])};
+function mark(n,v){const k=$("date").value,o=S.d[k]||(S.d[k]={});if(o[n]===v)delete o[n];else o[n]=v;save();draw()}
+function draw(){
+ const k=$("date").value,day=$("day");day.textContent="";
+ const names=k?list(k):[];
+ if(!names.length)day.textContent="Is din koi class nahi hai.";
+ names.forEach(n=>{const e=document.createElement("div");e.className="cls";e.innerHTML="<b></b><div class=opts></div>";e.firstChild.textContent=n;
+  [["P","Present"],["A","Absent"],["N","NOC"],["C","No class"]].forEach(([v,t])=>{const b=document.createElement("button");b.textContent=t;b.dataset.v=v;b.setAttribute("aria-pressed",(S.d[k]||{})[n]===v);b.onclick=()=>mark(n,v);e.lastChild.append(b)});day.append(e)});
+ const c={};let p=0,h=0;
+ for(const date in S.d){const ok=list(date);for(const n in S.d[date]){const v=S.d[date][n];if(v==="C"||!ok.includes(n))continue;c[n]=c[n]||[0,0];const y=v==="P"||(v==="N"&&S.noc)?1:0;c[n][0]+=y;c[n][1]++;p+=y;h++}}
+ $("total").textContent=h?(100*p/h).toFixed(1)+"%":"0 class";
+ $("tip").textContent=!h?"Upar date chuno aur tick karna shuru karo.":p+" / "+h+" classes. "+(4*p>=3*h?"75% rakhte hue "+Math.floor((4*p-3*h)/3)+" class chhod sakte ho.":"75% ke liye lagatar "+(3*h-4*p)+" class aur karni hain.");
+ const sig=Object.keys(S.d).sort().flatMap(x=>list(x).filter(n=>S.d[x][n]&&S.d[x][n]!=="C").map(n=>S.d[x][n]==="P"||(S.d[x][n]==="N"&&S.noc))).slice(-30);
+ $("wave").firstChild.setAttribute("d",sig.map((y,i)=>(i?"V":"M0 ")+(y?8:48)+"H"+(i+1)*300/sig.length).join(""));
+ $("sum").textContent="";
+ Object.keys(c).sort().forEach(n=>{const [a,b]=c[n],r=$("sum").insertRow();r.insertCell().textContent=n;r.insertCell().textContent=a+" / "+b;const x=r.insertCell();x.textContent=Math.round(100*a/b)+"%";x.style.color=4*a>=3*b?"var(--g)":"var(--r)";const q=document.createElement("div");q.className="bar";q.innerHTML="<i></i>";q.firstChild.style.cssText="width:"+100*a/b+"%;background:"+x.style.color;r.cells[0].append(q)});
+}
+function all(v){const k=$("date").value;if(!k)return;S.d[k]={};list(k).forEach(n=>S.d[k][n]=v);save();draw()}
+function step(n){const d=new Date(($("date").value||iso(new Date()))+"T12:00");d.setDate(d.getDate()+n);if(iso(d)>="2026-11-23"){$("date").value=iso(d);draw()}}
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+$("allP").onclick=()=>all("P");$("allC").onclick=()=>all("C");
+$("date").value=iso(new Date());$("date").onchange=draw;
+$("grp").value=S.g;$("grp").onchange=e=>{S.g=e.target.value;save();draw()};
+$("noc").checked=S.noc;$("noc").onchange=e=>{S.noc=e.target.checked;save();draw()};
+$("exp").onclick=()=>{$("box").value=JSON.stringify(S);$("box").select();$("msg").textContent="Ye poora text copy karke rakh lo."};
+$("imp").onclick=()=>{try{const x=JSON.parse($("box").value);if(!x.d)throw 0;S=x;save();$("grp").value=S.g;$("noc").checked=S.noc;draw();$("msg").textContent="Backup wapas aa gaya."}catch(e){$("msg").textContent="Pehle box mein poora backup text paste karo."}};
+draw();connect();
+</script>

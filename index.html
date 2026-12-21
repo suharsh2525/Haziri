@@ -27,11 +27,14 @@ button{cursor:pointer}button:active{transform:scale(.95)}button:focus-visible{ou
 .scope{border:2px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}.big{border:0;padding:0}
 #wave{width:100%;height:56px;display:block}
 .bar{height:6px;background:var(--line);margin-top:4px;position:relative}.bar i{display:block;height:100%}.bar:after{content:'';position:absolute;left:75%;top:-3px;width:2px;height:12px;background:var(--ink)}
+.panel{max-width:400px;margin:10vh auto;padding:20px;background:var(--card);border:2px solid var(--line);border-radius:10px}.panel label{display:block;margin:12px 0}.panel input,.panel select{display:block;width:100%}.panel button{width:100%}[hidden]{display:none!important}
 </style>
-<main>
+<section id="gate" class="panel"><h1>Hazri Register</h1><p>ECE Sem V, SCE Saharsa</p><p>Apni attendance roz tick karo aur har subject ka percentage dekho.</p><button id="login">Google se login karo</button><p id="gmsg" role="status">Load ho raha hai…</p></section>
+<section id="prof" class="panel" hidden><h2>Apna profile</h2><label>Naam<input id="pname" autocomplete="name"></label><label>Roll number<input id="proll"></label><label>Lab group <select id="grp"><option value="1">1</option><option value="2" selected>2</option></select></label><button id="psave">Profile save karo</button><p id="perr" role="status"></p></section>
+<main id="app" hidden>
 <h1>Hazri Register</h1>
-<div>ECE Sem V, SCE Saharsa</div><div class="row"><button id="login">Google se login karo</button></div><small id="sync" role="status">Check ho raha hai…</small>
-<div class="row"><label>Lab group <select id="grp"><option value="1">1</option><option value="2" selected>2</option></select></label><label><input type="checkbox" id="noc" checked> NOC ko present gino</label></div>
+<div>ECE Sem V, SCE Saharsa</div><div class="row"><b id="who"></b><button id="edit">Profile badlo</button><button id="logout">Logout</button></div><small id="sync" role="status">Check ho raha hai…</small>
+<div class="row"><label><input type="checkbox" id="noc" checked> NOC ko present gino</label></div>
 <div class="scope"><div class="big" id="total"></div><div id="tip"></div><svg id="wave" viewBox="0 0 300 56" preserveAspectRatio="none" role="img" aria-label="Pichhli 30 classes ka signal"><path fill="none" stroke="var(--g)" stroke-width="2.5"/></svg><small>Attendance signal (pichhli 30 class): upar = present, neeche = absent</small></div>
 <h2>Din ki classes</h2>
 <div class="row"><button id="prev" aria-label="Pichhla din">‹</button><input type="date" id="date" min="2026-11-23"><button id="next" aria-label="Agla din">›</button></div>
@@ -58,15 +61,21 @@ const push=()=>{if(!doc)return;const json=JSON.stringify(S);say("Online save ho 
 const save=()=>{S.t=Date.now();local();push()};
 async function connect(){
  const btn=$("login");
+ const show=id=>["gate","prof","app"].forEach(x=>$(x).hidden=x!==id);
+ const open=()=>{if(!S.p){edit();return}$("who").textContent=S.p.name+(S.p.roll?" ("+S.p.roll+")":"");show("app");draw()};
+ const edit=()=>{$("pname").value=S.p?.name||"";$("proll").value=S.p?.roll||"";$("grp").value=S.g;show("prof")};
+ $("edit").onclick=edit;
+ $("psave").onclick=()=>{const name=$("pname").value.trim();if(!name){$("perr").textContent="Apna naam likho.";return}$("perr").textContent="";S.p={name,roll:$("proll").value.trim()};S.g=$("grp").value;save();open()};
  try{
   const V="https://www.gstatic.com/firebasejs/12.0.0/firebase-";
   const [A,U,F]=await Promise.all(["app","auth","firestore"].map(m=>import(V+m+".js")));
   const app=A.initializeApp({apiKey:"AIzaSyAI1-394j0_6UvoSfVPV5YmMFzRYiBWGwo",authDomain:"haziri-dfc5a.firebaseapp.com",projectId:"haziri-dfc5a",storageBucket:"haziri-dfc5a.firebasestorage.app",messagingSenderId:"1068580105196",appId:"1:1068580105196:web:7b18f3b8622d9e87f7aec9"});
   const auth=U.getAuth(app),db=F.getFirestore(app);
-  btn.onclick=()=>auth.currentUser?U.signOut(auth):U.signInWithPopup(auth,new U.GoogleAuthProvider()).catch(e=>say("Login nahi hua: "+e.code));
+  btn.onclick=()=>U.signInWithPopup(auth,new U.GoogleAuthProvider()).catch(e=>$("gmsg").textContent="Login nahi hua: "+e.code);
+  $("logout").onclick=()=>U.signOut(auth);
   U.onAuthStateChanged(auth,async user=>{
-   doc=null;btn.textContent=user?"Logout":"Google se login karo";
-   if(!user){say("Cloud save ke liye login karo.");return}
+   doc=null;$("gmsg").textContent=user?"Aapka data load ho raha hai…":"";
+   if(!user){show("gate");return}
    try{
     const ref=F.doc(db,"users",user.uid),snap=await F.getDocFromServer(ref);
     if(auth.currentUser?.uid!==user.uid)return;
@@ -74,9 +83,10 @@ async function connect(){
     if(snap.exists()){const R=JSON.parse(snap.data().json),newer=(S.t||0)>(R.t||0),a=newer?R:S,b=newer?S:R,d={...a.d};for(const k in b.d)d[k]={...d[k],...b.d[k]};S={...a,...b,d}}
     S.u=user.uid;local();$("grp").value=S.g;$("noc").checked=S.noc;draw();
     doc={set:o=>F.setDoc(ref,o)};push();
-   }catch(e){say("Cloud se data load nahi hua. Page reload karo.")}
+    if(!S.p&&user.displayName){$("gmsg").textContent=""; edit();$("pname").value=user.displayName}else open();
+   }catch(e){$("gmsg").textContent="Cloud se data load nahi hua. Page reload karo."}
   });
- }catch(e){say("Firebase load nahi hua. Internet check karo.")}
+ }catch(e){$("gmsg").textContent="Firebase load nahi hua. Internet check karo."}
 }
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const list=date=>{const w=new Date(date+"T12:00").getDay(),l=LAB[S.g][w];return (l?[l]:[]).concat(TT[w]||[])};
@@ -101,7 +111,7 @@ function step(n){const d=new Date(($("date").value||iso(new Date()))+"T12:00");d
 $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
 $("allP").onclick=()=>all("P");$("allC").onclick=()=>all("C");
 $("date").value=iso(new Date());$("date").onchange=draw;
-$("grp").value=S.g;$("grp").onchange=e=>{S.g=e.target.value;save();draw()};
+$("grp").value=S.g;
 $("noc").checked=S.noc;$("noc").onchange=e=>{S.noc=e.target.checked;save();draw()};
 $("exp").onclick=()=>{$("box").value=JSON.stringify(S);$("box").select();$("msg").textContent="Ye poora text copy karke rakh lo."};
 $("imp").onclick=()=>{try{const x=JSON.parse($("box").value);if(!x.d)throw 0;S=x;save();$("grp").value=S.g;$("noc").checked=S.noc;draw();$("msg").textContent="Backup wapas aa gaya."}catch(e){$("msg").textContent="Pehle box mein poora backup text paste karo."}};

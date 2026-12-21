@@ -29,11 +29,11 @@ button{cursor:pointer}button:active{transform:scale(.95)}button:focus-visible{ou
 .bar{height:6px;background:var(--line);margin-top:4px;position:relative}.bar i{display:block;height:100%}.bar:after{content:'';position:absolute;left:75%;top:-3px;width:2px;height:12px;background:var(--ink)}
 .panel{max-width:400px;margin:10vh auto;padding:20px;background:var(--card);border:2px solid var(--line);border-radius:10px}.panel label{display:block;margin:12px 0}.panel input,.panel select{display:block;width:100%}.panel button{width:100%}[hidden]{display:none!important}
 </style>
-<section id="gate" class="panel"><h1>Hazri Register</h1><p>ECE Sem V, SCE Saharsa</p><p>Apni attendance roz tick karo aur har subject ka percentage dekho.</p><button id="login">Google se login karo</button><p id="gmsg" role="status">Load ho raha hai…</p></section>
+<section id="gate" class="panel"><h1>Hazri Register</h1><p>Saharsa College of Engineering</p><p>Apni attendance roz tick karo aur har subject ka percentage dekho.</p><button id="login">Google se login karo</button><p id="gmsg" role="status">Load ho raha hai…</p></section>
 <section id="prof" class="panel" hidden><h2>Apna profile</h2><label>Naam<input id="pname" autocomplete="name"></label><label>Roll number<input id="proll"></label><label>Lab group <select id="grp"><option value="1">1</option><option value="2" selected>2</option></select></label><button id="psave">Profile save karo</button><p id="perr" role="status"></p></section>
 <main id="app" hidden>
 <h1>Hazri Register</h1>
-<div>ECE Sem V, SCE Saharsa</div><div class="row"><b id="who"></b><button id="edit">Profile badlo</button><button id="logout">Logout</button></div><small id="sync" role="status">Check ho raha hai…</small>
+<div>Saharsa College of Engineering</div><div class="row"><b id="who"></b><button id="edit">Profile badlo</button><button id="logout">Logout</button></div><small id="sync" role="status">Check ho raha hai…</small>
 <div class="row"><label><input type="checkbox" id="noc" checked> NOC ko present gino</label></div>
 <div class="scope"><div class="big" id="total"></div><div id="tip"></div><svg id="wave" viewBox="0 0 300 56" preserveAspectRatio="none" role="img" aria-label="Pichhli 30 classes ka signal"><path fill="none" stroke="var(--g)" stroke-width="2.5"/></svg><small>Attendance signal (pichhli 30 class): upar = present, neeche = absent</small></div>
 <h2>Din ki classes</h2>

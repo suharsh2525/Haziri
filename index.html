@@ -40,6 +40,8 @@ button{cursor:pointer}button:active{transform:scale(.95)}button:focus-visible{ou
 <div class="row"><button id="prev" aria-label="Pichhla din">‹</button><input type="date" id="date" min="2026-11-23"><button id="next" aria-label="Agla din">›</button></div>
 <div class="row"><button id="allP">Sab present</button><button id="allC">Poore din class nahi</button></div>
 <div id="day"></div>
+<div class="row"><select id="xsub" aria-label="Extra class ka subject"><option>MP &amp; MC</option><option>LCS</option><option>DSP</option><option>Python</option><option>Management</option><option>MP &amp; MC Lab</option><option>DS Lab</option><option>DSP Lab</option></select><button id="xadd">+ Extra class jodo</button></div>
+<small>Class 2 baar hui to extra jodo. Cancel hokar dusre sir aaye to purani par "No class" dabao, phir unka subject jodo.</small>
 <h2>Subject-wise</h2>
 <table><thead><tr><th>Subject<th>Present / hui<th>%</tr></thead><tbody id="sum"></tbody></table>
 <h2>Backup</h2>
@@ -89,16 +91,16 @@ async function connect(){
  }catch(e){$("gmsg").textContent="Firebase load nahi hua. Internet check karo."}
 }
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-const list=date=>{const w=new Date(date+"T12:00").getDay(),l=LAB[S.g][w];return (l?[l]:[]).concat(TT[w]||[])};
-function mark(n,v){const k=$("date").value,o=S.d[k]||(S.d[k]={});if(o[n]===v)delete o[n];else o[n]=v;save();draw()}
+const list=date=>{const w=new Date(date+"T12:00").getDay(),l=LAB[S.g][w];const o=S.d[date]||{};return (l?[l]:[]).concat(TT[w]||[],Object.keys(o).filter(n=>n.includes("~")&&o[n]!=="X"))};
+function mark(n,v){const k=$("date").value,o=S.d[k]||(S.d[k]={});if(o[n]===v&&!n.includes("~"))delete o[n];else o[n]=v;save();draw()}
 function draw(){
  const k=$("date").value,day=$("day");day.textContent="";
  const names=k?list(k):[];
  if(!names.length)day.textContent="Is din koi class nahi hai.";
- names.forEach(n=>{const e=document.createElement("div");e.className="cls";e.innerHTML="<b></b><div class=opts></div>";e.firstChild.textContent=n;
-  [["P","Present"],["A","Absent"],["N","NOC"],["C","No class"]].forEach(([v,t])=>{const b=document.createElement("button");b.textContent=t;b.dataset.v=v;b.setAttribute("aria-pressed",(S.d[k]||{})[n]===v);b.onclick=()=>mark(n,v);e.lastChild.append(b)});day.append(e)});
+ names.forEach(n=>{const e=document.createElement("div");e.className="cls";e.innerHTML="<b></b><div class=opts></div>";e.firstChild.textContent=n.split("~")[0]+(n.includes("~")?" (extra)":"");
+  [["P","Present"],["A","Absent"],["N","NOC"],["C","No class"]].forEach(([v,t])=>{const b=document.createElement("button");b.textContent=t;b.dataset.v=v;b.setAttribute("aria-pressed",(S.d[k]||{})[n]===v);b.onclick=()=>mark(n,v);e.lastChild.append(b)});if(n.includes("~")){const r=document.createElement("button");r.textContent="Extra hatao";r.style.marginTop="6px";r.onclick=()=>mark(n,"X");e.append(r)}day.append(e)});
  const c={};let p=0,h=0;
- for(const date in S.d){const ok=list(date);for(const n in S.d[date]){const v=S.d[date][n];if(v==="C"||!ok.includes(n))continue;c[n]=c[n]||[0,0];const y=v==="P"||(v==="N"&&S.noc)?1:0;c[n][0]+=y;c[n][1]++;p+=y;h++}}
+ for(const date in S.d){const ok=list(date);for(const n in S.d[date]){const v=S.d[date][n];if(v==="C"||!ok.includes(n))continue;const q=n.split("~")[0];c[q]=c[q]||[0,0];const y=v==="P"||(v==="N"&&S.noc)?1:0;c[q][0]+=y;c[q][1]++;p+=y;h++}}
  $("total").textContent=h?(100*p/h).toFixed(1)+"%":"0 class";
  $("tip").textContent=!h?"Upar date chuno aur tick karna shuru karo.":p+" / "+h+" classes. "+(4*p>=3*h?"75% rakhte hue "+Math.floor((4*p-3*h)/3)+" class chhod sakte ho.":"75% ke liye lagatar "+(3*h-4*p)+" class aur karni hain.");
  const sig=Object.keys(S.d).sort().flatMap(x=>list(x).filter(n=>S.d[x][n]&&S.d[x][n]!=="C").map(n=>S.d[x][n]==="P"||(S.d[x][n]==="N"&&S.noc))).slice(-30);
@@ -106,9 +108,10 @@ function draw(){
  $("sum").textContent="";
  Object.keys(c).sort().forEach(n=>{const [a,b]=c[n],r=$("sum").insertRow();r.insertCell().textContent=n;r.insertCell().textContent=a+" / "+b;const x=r.insertCell();x.textContent=Math.round(100*a/b)+"%";x.style.color=4*a>=3*b?"var(--g)":"var(--r)";const q=document.createElement("div");q.className="bar";q.innerHTML="<i></i>";q.firstChild.style.cssText="width:"+100*a/b+"%;background:"+x.style.color;r.cells[0].append(q)});
 }
-function all(v){const k=$("date").value;if(!k)return;S.d[k]={};list(k).forEach(n=>S.d[k][n]=v);save();draw()}
+function all(v){const k=$("date").value;if(!k)return;const o=S.d[k]||(S.d[k]={});list(k).forEach(n=>o[n]=v);save();draw()}
 function step(n){const d=new Date(($("date").value||iso(new Date()))+"T12:00");d.setDate(d.getDate()+n);if(iso(d)>="2026-11-23"){$("date").value=iso(d);draw()}}
 $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+$("xadd").onclick=()=>{const k=$("date").value;if(k)mark($("xsub").value+"~"+Date.now(),"P")};
 $("allP").onclick=()=>all("P");$("allC").onclick=()=>all("C");
 $("date").value=iso(new Date());$("date").onchange=draw;
 $("grp").value=S.g;
